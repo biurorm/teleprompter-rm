@@ -166,7 +166,7 @@ Tekst w [nawiasach] to wskazówka dla Ciebie (żółta), np. [uśmiech], [pokaż
     <div class="przel" id="przel-wyr"><button data-v="center">Wyśrodkowany</button><button data-v="left">Do lewej</button></div>
     <div class="przel"><button id="lustro-btn">Lustro (szyba)</button></div>
     <label><span>Odliczanie przed startem</span></label>
-    <div class="przel" id="przel-odl"><button data-v="0">Bez</button><button data-v="3">3 s</button><button data-v="5">5 s</button></div>
+    <div class="przel" id="przel-odl"><button data-v="0">Bez</button><button data-v="3">3 s</button><button data-v="5">5 s</button><button data-v="15">15 s</button><button data-v="20">20 s</button></div>
     <div class="przel"><button id="pelny">Pełny ekran</button><button id="reset">Ustawienia domyślne</button></div>
     <div id="pomoc"><b>Test pilota:</b> naciśnij przycisk, tu pojawi się, co wysłał: <b id="test-pilota" style="color:var(--akcent)">nic jeszcze</b><br>
       <b>Pilot Bluetooth do zdjęć</b> (Camera360, Remote Shutter): dowolny przycisk = start/pauza. Na iPhonie i iPadzie działa przycisk <b>Android</b> (mały), bo przycisk iOS to „głośniej”, a tego Safari nie przekazuje stronie.<br>
@@ -175,7 +175,7 @@ Tekst w [nawiasach] to wskazówka dla Ciebie (żółta), np. [uśmiech], [pokaż
 </div>
 
 <script>
-const WERSJA = "v7 (25.11.2026)";
+const WERSJA = "v8 (21.12.2026)";
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
 document.getElementById("wersja").textContent = WERSJA;
 
