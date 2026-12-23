@@ -47,7 +47,7 @@ const Sync = (function(){
         if (d3[r.id] || (s && s.sync !== s.zm)) return;          // moja zmiana jeszcze czeka
         if (r.usuniety){ if (s){ SC = SC.filter(x => x !== s); nowe = true; if (r.id === aktywny) otwarty = true; } return; }
         if (s && r.zm === s.zm) return;
-        if (s){ if (s.tekst !== r.tekst) s.poz = 0; Object.assign(s, {tytul:r.tytul, tekst:r.tekst, zm:r.zm, sync:r.zm}); }
+        if (s){ if (s.tekst !== r.tekst){ s.poz = 0; s.kw = null; } Object.assign(s, {tytul:r.tytul, tekst:r.tekst, zm:r.zm, sync:r.zm}); }
         else SC.push({id:r.id, tytul:r.tytul, tekst:r.tekst, utw:r.utw, zm:r.zm, sync:r.zm});
         nowe = true; if (r.id === aktywny) otwarty = true;
       });

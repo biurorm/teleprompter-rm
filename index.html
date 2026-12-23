@@ -57,7 +57,7 @@ button.duzy{font-size:18px;padding:14px}
 .ln.sek{font-size:.5em;letter-spacing:.2em;text-transform:uppercase;color:#7fe0a8;font-weight:700}
 .ln.sek.akt{color:#7fe0a8}
 .ln.trzyma{text-shadow:0 0 16px var(--akcent)}
-#toast{position:absolute;left:50%;transform:translateX(-50%);bottom:170px;background:#111;border:1px solid #2f7d53;border-radius:14px;padding:10px 14px;display:flex;gap:12px;align-items:center;font-size:15px;box-shadow:0 8px 30px #000;z-index:5}
+#toast{position:absolute;left:50%;transform:translateX(-50%);bottom:240px;background:#111;border:1px solid #2f7d53;border-radius:14px;padding:10px 14px;display:flex;gap:12px;align-items:center;font-size:15px;box-shadow:0 8px 30px #000;z-index:5}
 #sek-n{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
 .ln.akt .cue{color:var(--akcent)}
 #linia-pomocnicza{position:absolute;left:0;width:100%;height:0;pointer-events:none}
@@ -69,7 +69,15 @@ button.duzy{font-size:18px;padding:14px}
 
 /* pasek sterowania */
 #pasek{position:absolute;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.92) 35%);display:flex;flex-direction:column;gap:8px;transition:opacity .3s}
-#pasek.schowany{opacity:0;pointer-events:none}
+#pasek.schowany{background:none;pointer-events:none}
+#pasek>*{transition:opacity .3s}
+#pasek.schowany>:not(#kwestia){opacity:0;pointer-events:none}
+/* zapamiętana kwestia: te dwa przyciski widać zawsze, także w trakcie czytania */
+#kwestia{display:flex;gap:10px;justify-content:center}
+#kwestia button{flex:1;max-width:340px;min-height:56px;font-size:17px;font-weight:700;padding:8px;pointer-events:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#kw-zap.ok{background:var(--akcent);border-color:var(--akcent);color:#000}
+#kw-wroc:disabled{background:#161616;border-color:#2c2c2c;color:#777;cursor:default}
+.ln.kw{box-shadow:inset 0 -3px 0 var(--akcent)}
 .sterowanie{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
 .grupa{display:flex;align-items:center;gap:6px;background:#111;border:1px solid #2c2c2c;border-radius:14px;padding:4px 6px}
 .grupa span.et{font-size:12px;opacity:.65;padding:0 4px}
@@ -79,7 +87,7 @@ button.duzy{font-size:18px;padding:14px}
 #czas{font-size:14px;opacity:.8;text-align:center;font-variant-numeric:tabular-nums}
 
 /* ustawienia */
-#ustawienia{position:absolute;right:12px;bottom:calc(120px + env(safe-area-inset-bottom));width:min(340px,calc(100vw - 24px));background:#111;border:1px solid #333;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 40px #000}
+#ustawienia{position:absolute;right:12px;bottom:calc(190px + env(safe-area-inset-bottom));width:min(340px,calc(100vw - 24px));background:#111;border:1px solid #333;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 40px #000}
 #ustawienia label{display:flex;flex-direction:column;gap:4px;font-size:14px}
 #ustawienia label .wiersz{display:flex;justify-content:space-between}
 #ustawienia input[type=range]{width:100%;accent-color:#2f9d62;height:28px}
@@ -135,7 +143,7 @@ Tekst w [nawiasach] to wskazówka dla Ciebie (żółta), np. [uśmiech], [pokaż
     <button id="usun">🗑 Usuń</button>
     <button id="czytaj-btn" class="glowny">▶ Czytaj</button>
   </div>
-  <div class="podp">Skróty w czytaniu: <b>Spacja</b> start/pauza · <b>↑ ↓</b> tempo · <b>+ −</b> litery · <b>PgUp</b> cofnij o zdanie · <b>Home</b> od początku · <b>M</b> lustro · <b>F</b> pełny ekran · <b>E</b> wróć do tekstu. <b>Pilot do prezentacji:</b> następny = start/pauza, poprzedni = cofnij o zdanie, B lub kropka = pauza. <b>Pilot Bluetooth do zdjęć:</b> przycisk = start/pauza (na iPhonie przycisk Android).</div>
+  <div class="podp">Skróty w czytaniu: <b>Spacja</b> start/pauza · <b>↑ ↓</b> tempo · <b>+ −</b> litery · <b>PgUp</b> cofnij o zdanie · <b>K</b> zapamiętaj kwestię · <b>W</b> wróć do niej · <b>Home</b> od początku · <b>M</b> lustro · <b>F</b> pełny ekran · <b>E</b> wróć do tekstu. <b>Pilot do prezentacji:</b> następny = start/pauza, poprzedni = cofnij o zdanie, B lub kropka = pauza. <b>Pilot Bluetooth do zdjęć:</b> przycisk = start/pauza (na iPhonie przycisk Android).</div>
 </div>
 
 <!-- ======== CZYTANIE ======== -->
@@ -160,6 +168,10 @@ Tekst w [nawiasach] to wskazówka dla Ciebie (żółta), np. [uśmiech], [pokaż
       <div class="grupa"><span class="et">Litery</span><button id="mniejsze">−</button><b id="rozm"></b><button id="wieksze">+</button></div>
       <div class="grupa ukryty" id="sekcje"><button id="sek-p" title="Poprzednia sekcja">‹</button><b id="sek-n">—</b><button id="sek-nast" title="Następna sekcja">›</button></div>
       <button id="ust-btn">⚙</button>
+    </div>
+    <div id="kwestia">
+      <button id="kw-zap" title="Zapamiętaj kwestię (K)">📌 Zapamiętaj</button>
+      <button id="kw-wroc" class="glowny" title="Stop i powrót do zapamiętanej kwestii (W)" disabled>↩ Wróć do kwestii</button>
     </div>
   </div>
 
@@ -198,7 +210,7 @@ Tekst w [nawiasach] to wskazówka dla Ciebie (żółta), np. [uśmiech], [pokaż
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
 <script>
-const WERSJA = "v9 (23.12.2026)";
+const WERSJA = "v10 (23.12.2026)";
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
 document.getElementById("wersja").textContent = WERSJA;
 
@@ -354,10 +366,10 @@ function zbuduj(){
     const tekstLinii = g.map(i => tok[i].s).join(" ");
     const mp = !jestSek && tekstLinii.match(/\[\s*pauz\w*\s*(\d+(?:[.,]\d+)?)?\s*s?\s*\]/i);
     zaw.appendChild(d);
-    linie.push({el:d, zd:g.some(i => tok[i].start), sek:jestSek ? tekstLinii : null, pauza: mp ? (mp[1] ? parseFloat(mp[1].replace(",",".")) : 1.5) : 0});
+    linie.push({el:d, tok:g[0], zd:g.some(i => tok[i].start), sek:jestSek ? tekstLinii : null, pauza: mp ? (mp[1] ? parseFloat(mp[1].replace(",",".")) : 1.5) : 0});
   });
   liczbaSlow = Math.max(1, tok.filter(t=>!t.cue).length);
-  liczSekcje();
+  liczSekcje(); odswiezKw();
   zaw.style.paddingBottom = innerHeight + "px";   // żeby ostatnia linia mogła dojść do czytanej pozycji
   zaw.firstChild && (zaw.firstChild.style.marginTop = "0px");
   pomiary();
@@ -465,6 +477,21 @@ function zdanieWstecz(){
   let i = aktIdx - 1; while (i > 0 && !linie[i].zd) i--;
   skocz((linie[Math.max(i,0)] || {top:0}).top);
 }
+/* zapamiętana kwestia: numer słowa, nie piksele, więc zmiana liter albo obrót telefonu jej nie gubi */
+function liniaKw(){
+  const sc = biezacy(); if (!sc || sc.kw == null) return null;
+  let l = null; for (const x of linie){ if (x.tok <= sc.kw) l = x; else break; }
+  return l;
+}
+function odswiezKw(){ const k = liniaKw(); linie.forEach(l => l.el.classList.toggle("kw", l === k)); $("kw-wroc").disabled = !k; }
+let kwT;
+function zapamietajKw(){
+  const sc = biezacy(), l = linie[aktIdx]; if (!sc || !l) return;
+  sc.kw = l.tok; zapiszSC(); odswiezKw();
+  const b = $("kw-zap"); b.textContent = "✓ Zapamiętane"; b.classList.add("ok");
+  clearTimeout(kwT); kwT = setTimeout(() => { b.textContent = "📌 Zapamiętaj"; b.classList.remove("ok"); }, 1200);
+}
+function wrocDoKw(){ const l = liniaKw(); if (!l) return; if (gra || odlTimer) stop(); ostPauza = -1; skocz(l.top); zapiszPoz(); }
 function liczSekcje(){
   sekcje = [];
   for (let i=0;i<linie.length;i++){
@@ -499,6 +526,8 @@ function przebuduj(){ const ratio = maxPos? pos/maxPos : 0; const stara = aktIdx
 $("start").onclick = przelacz;
 $("od-poczatku").onclick = resetuj;
 $("zdanie").onclick = zdanieWstecz;
+$("kw-zap").onclick = zapamietajKw;
+$("kw-wroc").onclick = wrocDoKw;
 $("sek-p").onclick = sekPoprzednia;
 $("sek-nast").onclick = sekNastepna;
 $("toast-pocz").onclick = resetuj;
@@ -579,6 +608,8 @@ addEventListener("keydown", e => {
   else if (k==="ArrowDown"){ e.preventDefault(); $("wolniej").click(); }
   else if (k==="+"||k==="="){ $("wieksze").click(); }
   else if (k==="-"){ $("mniejsze").click(); }
+  else if (k==="k"||k==="K"){ if (!e.repeat) zapamietajKw(); }
+  else if (k==="w"||k==="W"){ if (!e.repeat) wrocDoKw(); }
   else if (k==="Home"){ $("od-poczatku").click(); }
   else if (k==="m"||k==="M"){ $("lustro-btn").click(); }
   else if (k==="f"||k==="F"){ pelnyEkran(); }
