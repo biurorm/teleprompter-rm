@@ -54,6 +54,8 @@ button.duzy{font-size:18px;padding:14px}
 .ln.cue,.cue{color:var(--akcent)}
 .ln.cue{font-weight:500;font-style:italic}
 .ln.akt{color:var(--tekst)}
+.ln{position:relative}
+.ln.akt::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:3px;border-radius:2px;background:var(--akcent);pointer-events:none}  /* kreska pod czytaną linią */
 .ln.sek{font-size:.5em;letter-spacing:.2em;text-transform:uppercase;color:#7fe0a8;font-weight:700}
 .ln.sek.akt{color:#7fe0a8}
 .ln.trzyma{text-shadow:0 0 16px var(--akcent)}
@@ -210,7 +212,7 @@ Tekst w [nawiasach] to wskazówka dla Ciebie (żółta), np. [uśmiech], [pokaż
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
 <script>
-const WERSJA = "v10 (23.12.2026)";
+const WERSJA = "v11 (23.12.2026)";
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
 document.getElementById("wersja").textContent = WERSJA;
 
