@@ -175,7 +175,7 @@ Tekst w [nawiasach] to wskazówka dla Ciebie (żółta), np. [uśmiech], [pokaż
     </div>
     <div id="kwestia">
       <button id="kw-zap" title="Zapamiętaj kwestię (K)">📌 Zapamiętaj</button>
-      <button id="kw-wroc" class="glowny" title="Powrót do zapamiętanej kwestii i start po 3 s (W)" disabled>↩ Wróć do kwestii</button>
+      <button id="kw-wroc" class="glowny" title="Powrót do zapamiętanej kwestii i start po odliczaniu (W)" disabled>↩ Wróć do kwestii</button>
       <button id="kw-usun" class="ukryty" title="Usuń zapamiętany punkt (U)">✕ Usuń</button>
     </div>
   </div>
@@ -215,7 +215,7 @@ Tekst w [nawiasach] to wskazówka dla Ciebie (żółta), np. [uśmiech], [pokaż
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
 <script>
-const WERSJA = "v15 (23.12.2026)";
+const WERSJA = "v16 (23.12.2026)";
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
 document.getElementById("wersja").textContent = WERSJA;
 
@@ -501,7 +501,7 @@ function zapamietajKw(){
 }
 function zapNormalny(){ const b = $("kw-zap"); b.textContent = "📌 Zapamiętaj"; b.classList.remove("ok"); }
 function usunKw(){ const sc = biezacy(); if (!sc || sc.kw == null) return; sc.kw = null; clearTimeout(kwT); zapNormalny(); zapiszSC(); odswiezKw(); }
-function wrocDoKw(){ const l = liniaKw(); if (!l) return; if (gra || odlTimer) stop(); ostPauza = -1; skocz(l.top); zapiszPoz(); if (l.top < maxPos - 1) start(3); }   // od razu 3 s i czyta dalej
+function wrocDoKw(){ const l = liniaKw(); if (!l) return; if (gra || odlTimer) stop(); ostPauza = -1; skocz(l.top); zapiszPoz(); if (l.top < maxPos - 1) start(S.odlSek); }   // sam rusza, odliczanie takie jak przy Start
 function liczSekcje(){
   sekcje = [];
   for (let i=0;i<linie.length;i++){
