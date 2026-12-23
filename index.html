@@ -87,17 +87,26 @@ button.duzy{font-size:18px;padding:14px}
 .przel button{flex:1;padding:8px}
 .przel button.on{background:var(--zielen);border-color:#2f7d53}
 #pomoc{font-size:12px;opacity:.6;line-height:1.6}
+
+/* ---------- LOGOWANIE I SYNCHRONIZACJA ---------- */
+#sync-btn{padding:6px 12px;background:rgba(0,0,0,.25);border-color:rgba(255,255,255,.35)}
+#sync-okno{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:20;display:flex;align-items:flex-start;justify-content:center;padding:10vh 16px 16px;overflow-y:auto}
+#sync-okno>div{background:#111;border:1px solid #333;border-radius:16px;padding:18px;width:min(420px,100%);display:flex;flex-direction:column;gap:12px}
+#sync-okno h2{margin:0;font-size:19px}
+#sync-form{display:flex;flex-direction:column;gap:10px}
+#sync-form input{background:#000;color:#fff;border:1px solid #444;border-radius:12px;padding:12px;font-size:17px;font-family:inherit}
+#sync-msg{color:var(--akcent);min-height:1.2em;font-size:14px}
 </style>
 </head>
 <body>
 
 <!-- ======== LISTA SCENARIUSZY ======== -->
 <div id="lista" class="ekran">
-  <header><h1>🎬 Teleprompter RM</h1><span id="wersja"></span></header>
+  <header><h1>🎬 Teleprompter RM</h1><span id="wersja"></span><button id="sync-btn" class="ukryty"></button></header>
   <button id="nowy" class="glowny duzy">＋ Nowy scenariusz</button>
   <div id="karty"></div>
   <div class="rzad">
-    <span class="podp rozciag">Scenariusze zapisują się same na tym urządzeniu. Kopia zapasowa pozwala przenieść je na inny telefon albo komputer.</span>
+    <span class="podp rozciag">Scenariusze zapisują się same. Po zalogowaniu (☁ u góry) masz te same na telefonie i na komputerze.</span>
     <button id="eksport">⬇ Kopia zapasowa</button>
     <button id="import">⬆ Wczytaj kopię</button>
     <input type="file" id="plik" accept=".json,application/json" class="ukryty">
@@ -174,8 +183,22 @@ Tekst w [nawiasach] to wskazówka dla Ciebie (żółta), np. [uśmiech], [pokaż
   </div>
 </div>
 
+<div id="sync-okno" class="ukryty"><div>
+  <h2>☁ Telefon i komputer razem</h2>
+  <div id="sync-opis" class="pomoc-pole"></div>
+  <form id="sync-form">
+    <input id="sync-email" type="email" placeholder="E-mail" autocomplete="username" required>
+    <input id="sync-haslo" type="password" placeholder="Hasło" autocomplete="current-password" required>
+    <button class="glowny">Zaloguj</button><div id="sync-msg"></div>
+  </form>
+  <div id="sync-konto" class="rzad"><button id="sync-teraz">Synchronizuj teraz</button><button id="sync-wyloguj">Wyloguj</button></div>
+  <button id="sync-zamknij">Zamknij</button>
+</div></div>
+
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
 <script>
-const WERSJA = "v8 (21.12.2026)";
+const WERSJA = "v9 (23.12.2026)";
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
 document.getElementById("wersja").textContent = WERSJA;
 
@@ -222,10 +245,17 @@ function otworzEdycje(id){
   if (!sc.tekst) tekstEl.focus();
 }
 $("nowy").onclick = () => { const sc = {id:uid(), tytul:"", tekst:"", utw:Date.now(), zm:Date.now()}; SC.push(sc); zapiszSC(); otworzEdycje(sc.id); };
-$("do-listy").onclick = () => { zapiszTeraz(); const sc = biezacy(); if (sc && !sc.tekst.trim() && !sc.tytul.trim()){ SC = SC.filter(x => x!==sc); zapiszSC(); } otworzListe(); };
+$("do-listy").onclick = () => { zapiszTeraz(); const sc = biezacy(); if (sc && !sc.tekst.trim() && !sc.tytul.trim()){ SC = SC.filter(x => x!==sc); zapiszSC(); Sync.usunieto(sc); } otworzListe(); };
 
 let zt;
-function zapiszTeraz(){ clearTimeout(zt); const sc = biezacy(); if(!sc) return; sc.tytul = tytulEl.value; sc.tekst = tekstEl.value; sc.zm = Date.now(); if (zapiszSC()) $("zapisano").textContent = "✓ zapisano"; }
+function zapiszTeraz(){ clearTimeout(zt); const sc = biezacy(); if(!sc) return; if (sc.tytul === tytulEl.value && sc.tekst === tekstEl.value) return; sc.tytul = tytulEl.value; sc.tekst = tekstEl.value; sc.zm = Date.now(); if (zapiszSC()) $("zapisano").textContent = "✓ zapisano"; Sync.zmiana(); }
+/* zmiana z drugiego urządzenia w otwartym scenariuszu: podmień, chyba że właśnie tu piszesz (wtedy wygra Twój zapis) */
+function wczytajZmiane(){
+  if ($("zapisano").textContent === "zapisuję…") return;
+  const sc = biezacy(), a = tekstEl.selectionStart, y = tekstEl.scrollTop;
+  tytulEl.value = sc.tytul||""; tekstEl.value = sc.tekst||""; tekstEl.setSelectionRange(a, a); tekstEl.scrollTop = y;
+  odswiezInfo(); $("zapisano").textContent = "✓ zmieniono na drugim urządzeniu";
+}
 function odswiezInfo(){
   const w = liczSlowa(tekstEl.value);
   $("info").textContent = w ? `${w} słów · ok. ${fmt(w/S.wpm*60)} przy ${S.wpm} słów/min` : "Wklej tekst, żeby zacząć";
@@ -238,8 +268,8 @@ $("wklej").onclick = async () => {
   try { const t = await navigator.clipboard.readText(); if (tekstEl.value.trim() && !confirm("Zastąpić obecny tekst wklejonym?")) return; tekstEl.value = t; przyZmianie(); }
   catch(e){ tekstEl.focus(); alert("Przeglądarka nie dała dostępu do schowka. Kliknij w pole i wklej przez Ctrl+V."); }
 };
-$("duplikuj").onclick = () => { zapiszTeraz(); const sc = biezacy(); const n = {id:uid(), tytul:nazwa(sc)+" (kopia)", tekst:sc.tekst, utw:Date.now(), zm:Date.now()}; SC.push(n); zapiszSC(); otworzEdycje(n.id); };
-$("usun").onclick = () => { const sc = biezacy(); if (sc && confirm(`Usunąć scenariusz „${nazwa(sc)}”? Tego nie da się cofnąć.`)){ SC = SC.filter(x => x!==sc); zapiszSC(); otworzListe(); } };
+$("duplikuj").onclick = () => { zapiszTeraz(); const sc = biezacy(); const n = {id:uid(), tytul:nazwa(sc)+" (kopia)", tekst:sc.tekst, utw:Date.now(), zm:Date.now()}; SC.push(n); zapiszSC(); Sync.zmiana(); otworzEdycje(n.id); };
+$("usun").onclick = () => { const sc = biezacy(); if (sc && confirm(`Usunąć scenariusz „${nazwa(sc)}”? Tego nie da się cofnąć.`)){ SC = SC.filter(x => x!==sc); zapiszSC(); Sync.usunieto(sc); otworzListe(); } };
 function wstaw(txt){ const a=tekstEl.selectionStart, b=tekstEl.selectionEnd; tekstEl.setRangeText(txt, a, b, "end"); tekstEl.focus(); przyZmianie(); }
 $("wstaw-pauza").onclick = () => wstaw("[pauza]");
 $("wstaw-sek").onclick = () => { const n = prompt("Nazwa sekcji (np. HOOK, ARGUMENT, CTA):", ""); if (n && n.trim()) wstaw("\n\n# " + n.trim().toUpperCase() + "\n"); };
@@ -257,8 +287,8 @@ $("plik").onchange = async e => {
   try {
     const d = JSON.parse(await f.text()); const lista = Array.isArray(d) ? d : d.scenariusze;
     if (!Array.isArray(lista)) throw 0;
-    let n = 0; lista.forEach(x => { if (x && typeof x.tekst === "string" && !SC.some(y => y.id===x.id)){ SC.push({id:x.id||uid(), tytul:x.tytul||"", tekst:x.tekst, utw:x.utw||Date.now(), zm:x.zm||Date.now(), czyt:x.czyt}); n++; } });
-    zapiszSC(); rysujListe(); alert(`Wczytano ${n} scenariuszy.`);
+    let n = 0; lista.forEach(x => { if (x && typeof x.tekst === "string" && !SC.some(y => y.id===x.id)){ SC.push({id:x.id||uid(), tytul:x.tytul||"", tekst:x.tekst, utw:x.utw||Date.now(), zm:Date.now(), czyt:x.czyt}); n++; } });
+    zapiszSC(); rysujListe(); Sync.zmiana(); alert(`Wczytano ${n} scenariuszy.`);
   } catch(_){ alert("To nie wygląda na plik kopii z Teleprompter RM."); }
   e.target.value = "";
 };
@@ -571,5 +601,6 @@ function otworzCzytanie(){
 
 odswiezPrzyciski(); otworzListe();
 </script>
+<script src="sync.js"></script>
 </body>
 </html>
