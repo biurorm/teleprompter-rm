@@ -175,7 +175,7 @@ Tekst w [nawiasach] to wskazówka dla Ciebie (żółta), np. [uśmiech], [pokaż
     </div>
     <div id="kwestia">
       <button id="kw-zap" title="Zapamiętaj kwestię (K)">📌 Zapamiętaj</button>
-      <button id="kw-wroc" class="glowny" title="Stop i powrót do zapamiętanej kwestii (W)" disabled>↩ Wróć do kwestii</button>
+      <button id="kw-wroc" class="glowny" title="Powrót do zapamiętanej kwestii i start po 3 s (W)" disabled>↩ Wróć do kwestii</button>
       <button id="kw-usun" class="ukryty" title="Usuń zapamiętany punkt (U)">✕ Usuń</button>
     </div>
   </div>
@@ -215,16 +215,17 @@ Tekst w [nawiasach] to wskazówka dla Ciebie (żółta), np. [uśmiech], [pokaż
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
 <script>
-const WERSJA = "v14 (23.12.2026)";
+const WERSJA = "v15 (23.12.2026)";
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
 document.getElementById("wersja").textContent = WERSJA;
 
 /* ---------- ustawienia (zapis lokalny) ---------- */
-const DOMYSLNE = {wpm:130, rozm:56, fokus:5, szer:92, wyg:42, odst:150, wyr:"center", lustro:false, odlSek:3, v:2};
+const DOMYSLNE = {wpm:130, rozm:56, fokus:5, szer:92, wyg:42, odst:150, wyr:"center", lustro:false, odlSek:15, v:3};
 let S = {...DOMYSLNE};
 let zapisane = {}; try { zapisane = JSON.parse(localStorage.getItem("tp_ust")||"{}"); } catch(e){}
 Object.assign(S, zapisane);
 if (!zapisane.v || zapisane.v < 2){ S.fokus = DOMYSLNE.fokus; S.odlSek = S.odl===false ? 0 : 3; S.v = 2; try{ localStorage.setItem("tp_ust", JSON.stringify(S)); }catch(e){} }
+if (!zapisane.v || zapisane.v < 3){ S.odlSek = 15; S.v = 3; try{ localStorage.setItem("tp_ust", JSON.stringify(S)); }catch(e){} }   // v3: start po 15 s (Rafał 23.12.2026)
 const zapiszUst = () => { try{ localStorage.setItem("tp_ust", JSON.stringify(S)); }catch(e){} };
 
 const $ = id => document.getElementById(id);
@@ -446,13 +447,14 @@ function petla(t){
   requestAnimationFrame(petla);
 }
 
-function start(){
+function start(sek){   // sek: odliczanie wymuszone (powrót do kwestii), bez niego według ustawień
   if (gra || odlTimer) return;
   if (pos >= maxPos - 1) pos = 0;
   $("koniec")?.remove();
   const ruszaj = () => { odlTimer=null; odlTeraz = false; gra = true; ostatnie = performance.now(); ostatniaAkcja = performance.now(); $("start").textContent="⏸ Pauza"; blokujEkran(); requestAnimationFrame(petla); };
-  if (S.odlSek > 0 && odlTeraz){
-    let n = S.odlSek; const o = $("odliczanie"); o.classList.remove("ukryty"); o.textContent = n;
+  const ile = typeof sek === "number" ? sek : (odlTeraz ? S.odlSek : 0);
+  if (ile > 0){
+    let n = ile; const o = $("odliczanie"); o.classList.remove("ukryty"); o.textContent = n;
     $("start").textContent="⏸ Anuluj";
     odlTimer = setInterval(() => { n--; if(n<=0){ clearInterval(odlTimer); o.classList.add("ukryty"); ruszaj(); } else o.textContent = n; }, 1000);
     const stary = odlTimer; odlTimer = stary;
@@ -499,7 +501,7 @@ function zapamietajKw(){
 }
 function zapNormalny(){ const b = $("kw-zap"); b.textContent = "📌 Zapamiętaj"; b.classList.remove("ok"); }
 function usunKw(){ const sc = biezacy(); if (!sc || sc.kw == null) return; sc.kw = null; clearTimeout(kwT); zapNormalny(); zapiszSC(); odswiezKw(); }
-function wrocDoKw(){ const l = liniaKw(); if (!l) return; if (gra || odlTimer) stop(); ostPauza = -1; skocz(l.top); zapiszPoz(); }
+function wrocDoKw(){ const l = liniaKw(); if (!l) return; if (gra || odlTimer) stop(); ostPauza = -1; skocz(l.top); zapiszPoz(); if (l.top < maxPos - 1) start(3); }   // od razu 3 s i czyta dalej
 function liczSekcje(){
   sekcje = [];
   for (let i=0;i<linie.length;i++){
