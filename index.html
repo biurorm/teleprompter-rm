@@ -79,7 +79,7 @@ button.duzy{font-size:18px;padding:14px}
 #kwestia button{flex:1;max-width:340px;min-height:56px;font-size:17px;font-weight:700;padding:8px;pointer-events:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #kw-zap.ok{background:var(--akcent);border-color:var(--akcent);color:#000}
 #kw-wroc:disabled{background:#161616;border-color:#2c2c2c;color:#777;cursor:default}
-.ln.kw{box-shadow:inset 0 -3px 0 var(--akcent)}
+.ln.kw::before{content:"";position:absolute;right:-10px;top:18%;bottom:18%;width:5px;border-radius:3px;background:var(--akcent);pointer-events:none}  /* zapamiętana kwestia: znacznik z boku, żeby pozioma kreska była tylko jedna */
 .sterowanie{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
 .grupa{display:flex;align-items:center;gap:6px;background:#111;border:1px solid #2c2c2c;border-radius:14px;padding:4px 6px}
 .grupa span.et{font-size:12px;opacity:.65;padding:0 4px}
@@ -212,7 +212,7 @@ Tekst w [nawiasach] to wskazówka dla Ciebie (żółta), np. [uśmiech], [pokaż
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
 <script>
-const WERSJA = "v12 (23.12.2026)";
+const WERSJA = "v13 (23.12.2026)";
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
 document.getElementById("wersja").textContent = WERSJA;
 
