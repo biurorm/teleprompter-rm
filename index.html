@@ -77,6 +77,8 @@ button.duzy{font-size:18px;padding:14px}
 /* zapamiętana kwestia: te dwa przyciski widać zawsze, także w trakcie czytania */
 #kwestia{display:flex;gap:10px;justify-content:center}
 #kwestia button{flex:1;max-width:340px;min-height:56px;font-size:17px;font-weight:700;padding:8px;pointer-events:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#kwestia #kw-usun{flex:0 0 auto;padding:8px 14px}
+@media(max-width:600px){#kwestia{gap:6px}#kwestia button{font-size:15px}#kwestia #kw-usun{padding:8px 10px}}
 #kw-zap.ok{background:var(--akcent);border-color:var(--akcent);color:#000}
 #kw-wroc:disabled{background:#161616;border-color:#2c2c2c;color:#777;cursor:default}
 .ln.kw::before{content:"";position:absolute;right:-10px;top:18%;bottom:18%;width:5px;border-radius:3px;background:var(--akcent);pointer-events:none}  /* zapamiętana kwestia: znacznik z boku, żeby pozioma kreska była tylko jedna */
@@ -145,7 +147,7 @@ Tekst w [nawiasach] to wskazówka dla Ciebie (żółta), np. [uśmiech], [pokaż
     <button id="usun">🗑 Usuń</button>
     <button id="czytaj-btn" class="glowny">▶ Czytaj</button>
   </div>
-  <div class="podp">Skróty w czytaniu: <b>Spacja</b> start/pauza · <b>↑ ↓</b> tempo · <b>+ −</b> litery · <b>PgUp</b> cofnij o zdanie · <b>K</b> zapamiętaj kwestię · <b>W</b> wróć do niej · <b>Home</b> od początku · <b>M</b> lustro · <b>F</b> pełny ekran · <b>E</b> wróć do tekstu. <b>Pilot do prezentacji:</b> następny = start/pauza, poprzedni = cofnij o zdanie, B lub kropka = pauza. <b>Pilot Bluetooth do zdjęć:</b> przycisk = start/pauza (na iPhonie przycisk Android).</div>
+  <div class="podp">Skróty w czytaniu: <b>Spacja</b> start/pauza · <b>↑ ↓</b> tempo · <b>+ −</b> litery · <b>PgUp</b> cofnij o zdanie · <b>K</b> zapamiętaj kwestię · <b>W</b> wróć do niej · <b>U</b> usuń ją · <b>Home</b> od początku · <b>M</b> lustro · <b>F</b> pełny ekran · <b>E</b> wróć do tekstu. <b>Pilot do prezentacji:</b> następny = start/pauza, poprzedni = cofnij o zdanie, B lub kropka = pauza. <b>Pilot Bluetooth do zdjęć:</b> przycisk = start/pauza (na iPhonie przycisk Android).</div>
 </div>
 
 <!-- ======== CZYTANIE ======== -->
@@ -174,6 +176,7 @@ Tekst w [nawiasach] to wskazówka dla Ciebie (żółta), np. [uśmiech], [pokaż
     <div id="kwestia">
       <button id="kw-zap" title="Zapamiętaj kwestię (K)">📌 Zapamiętaj</button>
       <button id="kw-wroc" class="glowny" title="Stop i powrót do zapamiętanej kwestii (W)" disabled>↩ Wróć do kwestii</button>
+      <button id="kw-usun" class="ukryty" title="Usuń zapamiętany punkt (U)">✕ Usuń</button>
     </div>
   </div>
 
@@ -212,7 +215,7 @@ Tekst w [nawiasach] to wskazówka dla Ciebie (żółta), np. [uśmiech], [pokaż
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
 <script>
-const WERSJA = "v13 (23.12.2026)";
+const WERSJA = "v14 (23.12.2026)";
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
 document.getElementById("wersja").textContent = WERSJA;
 
@@ -486,14 +489,16 @@ function liniaKw(){
   let l = null; for (const x of linie){ if (x.tok <= sc.kw) l = x; else break; }
   return l;
 }
-function odswiezKw(){ const k = liniaKw(); linie.forEach(l => l.el.classList.toggle("kw", l === k)); $("kw-wroc").disabled = !k; }
+function odswiezKw(){ const k = liniaKw(); linie.forEach(l => l.el.classList.toggle("kw", l === k)); $("kw-wroc").disabled = !k; $("kw-usun").classList.toggle("ukryty", !k); }
 let kwT;
 function zapamietajKw(){
   const sc = biezacy(), l = linie[aktIdx]; if (!sc || !l) return;
   sc.kw = l.tok; zapiszSC(); odswiezKw();
   const b = $("kw-zap"); b.textContent = "✓ Zapamiętane"; b.classList.add("ok");
-  clearTimeout(kwT); kwT = setTimeout(() => { b.textContent = "📌 Zapamiętaj"; b.classList.remove("ok"); }, 1200);
+  clearTimeout(kwT); kwT = setTimeout(zapNormalny, 1200);
 }
+function zapNormalny(){ const b = $("kw-zap"); b.textContent = "📌 Zapamiętaj"; b.classList.remove("ok"); }
+function usunKw(){ const sc = biezacy(); if (!sc || sc.kw == null) return; sc.kw = null; clearTimeout(kwT); zapNormalny(); zapiszSC(); odswiezKw(); }
 function wrocDoKw(){ const l = liniaKw(); if (!l) return; if (gra || odlTimer) stop(); ostPauza = -1; skocz(l.top); zapiszPoz(); }
 function liczSekcje(){
   sekcje = [];
@@ -531,6 +536,7 @@ $("od-poczatku").onclick = resetuj;
 $("zdanie").onclick = zdanieWstecz;
 $("kw-zap").onclick = zapamietajKw;
 $("kw-wroc").onclick = wrocDoKw;
+$("kw-usun").onclick = usunKw;
 $("sek-p").onclick = sekPoprzednia;
 $("sek-nast").onclick = sekNastepna;
 $("toast-pocz").onclick = resetuj;
@@ -612,6 +618,7 @@ addEventListener("keydown", e => {
   else if (k==="+"||k==="="){ $("wieksze").click(); }
   else if (k==="-"){ $("mniejsze").click(); }
   else if (k==="k"||k==="K"){ if (!e.repeat) zapamietajKw(); }
+  else if (k==="u"||k==="U"){ if (!e.repeat) usunKw(); }
   else if (k==="w"||k==="W"){ if (!e.repeat) wrocDoKw(); }
   else if (k==="Home"){ $("od-poczatku").click(); }
   else if (k==="m"||k==="M"){ $("lustro-btn").click(); }
